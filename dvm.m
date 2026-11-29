@@ -14,16 +14,29 @@ function [CL, CMLE, CH, geo] = dvm(designacio, alfa_deg, M, cf_c, eta_f_deg, ct_
 %     CL    coeficiente de sustentación
 %     CMLE  coeficiente de momento respecto al borde de ataque (positivo morro arriba)
 %     CH    coeficiente de momento de charnela del flap (referido a c_f)
-%     geo   estructura con la geometría y la circulación (para gráficas)
+%     geo   geometría, circulación y momento de charnela del tab (geo.CH_tab,
+%           referido a c_t; cero sin tab)
 
 if nargin < 4, cf_c = 0;      end
 if nargin < 5, eta_f_deg = 0; end
 if nargin < 6, ct_c = 0;      end
 if nargin < 7, eta_t_deg = 0; end
 
-alfa  = deg2rad(alfa_deg);
-eta_f = deg2rad(eta_f_deg);
-eta_t = deg2rad(eta_t_deg);
+validateattributes(alfa_deg, {'numeric'}, {'real', 'finite', 'scalar'}, mfilename, 'alfa_deg');
+validateattributes(eta_f_deg, {'numeric'}, {'real', 'finite', 'scalar'}, mfilename, 'eta_f_deg');
+validateattributes(eta_t_deg, {'numeric'}, {'real', 'finite', 'scalar'}, mfilename, 'eta_t_deg');
+validateattributes(M, {'numeric'}, {'real', 'finite', 'scalar', 'integer', 'positive'}, mfilename, 'M');
+validateattributes(cf_c, {'numeric'}, {'real', 'finite', 'scalar', '>=', 0, '<=', 1}, mfilename, 'cf_c');
+validateattributes(ct_c, {'numeric'}, {'real', 'finite', 'scalar', '>=', 0, '<=', 1}, mfilename, 'ct_c');
+if cf_c > 0 && ct_c > cf_c
+    error('DVM:CuerdaTab', 'La cuerda del tab no puede superar la del flap cuando ambos están activos.');
+end
+M = double(M);
+cf_c = double(cf_c);
+ct_c = double(ct_c);
+alfa  = deg2rad(double(alfa_deg));
+eta_f = deg2rad(double(eta_f_deg));
+eta_t = deg2rad(double(eta_t_deg));
 xh = 1 - cf_c;     % charnela del flap
 xt = 1 - ct_c;     % charnela del tab
 
@@ -33,11 +46,30 @@ lm = naca5_linea_media(designacio);
 % (1) Discretización de la geometría
 %
 N = M + 1;                         % número de puntos sobre la cuerda
-beta = linspace(0, pi, N);
-coord = zeros(2, N);
-coord(1,:) = 0.5 * (1 - cos(beta));   % distribución coseno (BA -> BS)
-x0 = coord(1,:);                      % posiciones x originales (sin deflectar)
-coord(2,:) = lm.z(x0);                % línea media NACA 5 dígitos
+limites = unique([0, xh, xt, 1]);   % incluye las charnelas activas
+longitudes = diff(limites);
+ntramos = numel(longitudes);
+if M < ntramos
+    error('DVM:PanelesInsuficientes', 'M debe ser al menos %d (un panel por tramo).', ntramos);
+end
+
+% Un panel por tramo; el resto se reparte por longitud y mayor resto.
+cuotas = (M - ntramos) * longitudes;
+paneles = 1 + floor(cuotas);
+[~, orden] = sort(cuotas - floor(cuotas), 'descend');
+faltan = M - sum(paneles);
+paneles(orden(1:faltan)) = paneles(orden(1:faltan)) + 1;
+
+x0 = zeros(1, N);                    % posiciones x originales (sin deflectar)
+inicio = 1;
+for j = 1:ntramos
+    fin = inicio + paneles(j);
+    beta = linspace(0, pi, paneles(j) + 1);
+    x0(inicio:fin) = limites(j) + longitudes(j) * (0.5 * (1 - cos(beta)));
+    x0(fin) = limites(j+1);
+    inicio = fin;
+end
+coord = [x0; lm.z(x0)];
 
 zh = lm.z(xh);                        % z de las charnelas sobre la línea media
 zt = lm.z(xt);
@@ -105,14 +137,22 @@ G = A \ RHS;                          % circulaciones (U = c = 1)
 %
 % (3) Cálculo de cargas
 %
-CL = 0;  CMLE = 0;  CH = 0;
 dCL = 2 * G';                         % Kutta-Joukowski por panel
-for i = 1:M
-    CL   = CL   + dCL(i);
-    CMLE = CMLE - dCL(i) * xvort(1,i);            % brazo en x (cos(alfa) ~ 1)
-    if cf_c > 0 && x0(i) >= xh - 1e-5             % paneles del flap
-        CH = CH - dCL(i) * (xvort(1,i) - xh) / cf_c^2;
-    end
+CL = sum(dCL);
+
+% La sustentación es normal a U_inf. Se proyecta el brazo desde el eje
+% de giro sobre U_inf; el momento positivo levanta el morro.
+dir_U = [cos(alfa), sin(alfa)];
+CMLE = -sum(dCL .* (dir_U * xvort));
+CH = 0;
+CH_tab = 0;
+if cf_c > 0
+    flap = x0(1:M) >= xh;
+    CH = -sum(dCL(flap) .* (dir_U * (xvort(:,flap) - [xh; zh]))) / cf_c^2;
+end
+if ct_c > 0
+    tab = x0(1:M) >= xt;
+    CH_tab = -sum(dCL(tab) .* (dir_U * (xvort(:,tab) - [xt_new; zt_new]))) / ct_c^2;
 end
 
 geo.coord = coord;  geo.xvort = xvort;  geo.xcont = xcont;
@@ -120,4 +160,5 @@ geo.pnorm = pnorm;  geo.pchord = pchord;
 geo.G = G;          geo.dCp = dCL ./ pchord;
 geo.xh = xh; geo.zh = zh; geo.xt = xt_new; geo.zt = zt_new;
 geo.lm = lm;
+geo.CH_tab = CH_tab;
 end
