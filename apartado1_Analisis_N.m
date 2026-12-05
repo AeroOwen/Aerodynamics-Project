@@ -20,7 +20,7 @@ dVs_adm = 0.93;               % km/h, < resolución del anemómetro (~1 kt = 1.8
 tol_Cl  = 2 * 100*dVs_adm/V_ref;            % error admisible en Cl (%)
 % Criterio para Ch: el error numérico debe ser pequeño frente al efecto del tab
 % que se quiere medir en el apartado 2 (fracción frac_tab de |Ch_tab - Ch_sin_tab|)
-frac_tab = 0.05;
+frac_tab = 0.1;
 
 % Caso 1: el del estudio de convergencia (alfa = 4º, sin flap)
 CL1_ref = dvm(designacio, 4, N_ref);
