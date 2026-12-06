@@ -126,9 +126,10 @@ Cm0_tat = (pi/4)*((2/pi)*intTAT(@(t) cos(2*t)) - (2/pi)*intTAT(@(t) cos(t)));
 
 % ---- VALORES EXPERIMENTALES: leerlos de Abbott & von Doenhoff, "Theory of
 % ---- Wing Sections", apéndice de datos del NACA 23012 (Re = 6e6, superficie lisa)
-a_exp   = NaN;     % pendiente dCl/dalfa [1/º]
-aL0_exp = NaN;     % ángulo de sustentación nula [º]
-Cm0_exp = NaN;     % Cm respecto a c/4 (o c.a.)
+% Abbott, von Doenhoff & Stivers, NACA TR 824 (1945), p. 146, NACA 23012, R = 6e6
+a_exp   = 0.107;    % pendiente dCl/dalfa [1/º]
+aL0_exp = -1.2;     % ángulo de sustentación nula [º]
+Cm0_exp = -0.012;   % Cm respecto a c/4
 
 nombres = {'dCl/dalfa [1/º]'; 'alfa_L0 [º]'; 'Cm0 (c/4)'};
 DVM = [a_dvm; aL0_dvm; Cm0_dvm];
