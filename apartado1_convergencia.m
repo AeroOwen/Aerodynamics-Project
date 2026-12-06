@@ -5,6 +5,8 @@ clear; clc; close all;
 
 designacio = 230;
 alfa_deg   = 4;
+xh_c       = 1;
+xt_c       = 1;
 Nlist      = 2.^(3:8);          % 8, 16, 32, 64, 128, 256
 brazo_c4   = 0.25*cosd(alfa_deg); % proyección del punto (c/4, 0) sobre U_inf
 N_ref      = 2048;              % malla muy fina como referencia del propio DVM
@@ -14,10 +16,10 @@ nN  = numel(Nlist);
 CL  = zeros(1, nN);
 CM0 = zeros(1, nN);
 for k = 1:nN
-    [CL(k), CMLE] = dvm(designacio, alfa_deg, Nlist(k));
+    [CL(k), CMLE] = dvm(designacio, alfa_deg, Nlist(k), xh_c, 0, xt_c, 0);
     CM0(k) = CMLE + brazo_c4*CL(k);  % Cm respecto a c/4
 end
-[CL_ref, CMLE_ref] = dvm(designacio, alfa_deg, N_ref);
+[CL_ref, CMLE_ref] = dvm(designacio, alfa_deg, N_ref, xh_c, 0, xt_c, 0);
 CM0_ref = CMLE_ref + brazo_c4*CL_ref;
 
 %% Valores exactos TAT (integrales de la pendiente de la línea media)
