@@ -6,7 +6,7 @@ clear; clc; close all;
 
 %% Datos
 designacio = 230;
-N          = 128;                 % número de paneles elegido en el Apartado 1
+N          = 64;                  % número de paneles elegido en el Apartado 1
 cf_c       = 0.25;
 ct_c       = 0.05;
 alfa_list  = 8:1:16;              % rango de alfa del enunciado [º]
