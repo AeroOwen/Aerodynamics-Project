@@ -1,42 +1,36 @@
-%  //////////////////////////////////////////////////////////
-%  /  Matlab's pseudo-code example for programming the DVM  /
-%  /  220024 Aerodinàmica                                   /
-%  /  ESEIAAT_UPC                                           /
-%  //////////////////////////////////////////////////////////
-
-% Input parameters (all the distances are dimensionless)
+% Parámetros de entrada (distancias adimensionales)
 designacio = 230;
 alfa_deg = 4;
-M = 64;
-cf_c = 0.25;
+N = 64;
+xh_c = 0.75;
 eta_f_deg = 10;
-ct_c = 0;
+xt_c = 1;
 eta_t_deg = 0;
 
-[CL, CMLE, CH, geo] = dvm(designacio, alfa_deg, M, cf_c, eta_f_deg, ct_c, eta_t_deg);
+[CL, CMLE, CH, geo] = dvm(designacio, alfa_deg, N, xh_c, eta_f_deg, xt_c, eta_t_deg);
 fprintf('CL = %.6f\nCMLE = %.6f\nCH = %.6f\n', CL, CMLE, CH);
-if ct_c > 0
+if xt_c < 1
     fprintf('CH_tab = %.6f\n', geo.CH_tab);
 end
 
-% Camber line and panel geometry
+% Línea media y geometría de los paneles
 if ~exist('resultados', 'dir'), mkdir('resultados'); end
-fig_geom = figure('Name', 'DVM geometry');
-plot(geo.coord(1,:), geo.coord(2,:), 'k.-', 'DisplayName', 'Camber line and nodes')
+fig_geom = figure('Name', 'Geometría DVM');
+plot(geo.coord(1,:), geo.coord(2,:), 'k.-', 'DisplayName', 'Línea media y nodos')
 hold on
-plot(geo.xvort(1,:), geo.xvort(2,:), 'b.', 'DisplayName', 'Vortices')
-plot(geo.xcont(1,:), geo.xcont(2,:), 'r.', 'DisplayName', 'Control points')
+plot(geo.xvort(1,:), geo.xvort(2,:), 'b.', 'DisplayName', 'Torbellinos')
+plot(geo.xcont(1,:), geo.xcont(2,:), 'r.', 'DisplayName', 'Puntos de control')
 normal_length = 0.025;
 quiver(geo.xcont(1,:), geo.xcont(2,:), normal_length*geo.pnorm(1,:), ...
-    normal_length*geo.pnorm(2,:), 0, 'DisplayName', 'Panel normals')
+    normal_length*geo.pnorm(2,:), 0, 'DisplayName', 'Normales a los paneles')
 axis equal
 grid on
 xlabel('x/c'); ylabel('z/c')
 legend('Location', 'best')
 exportgraphics(fig_geom, fullfile('resultados', 'main_geometria.png'), 'Resolution', 200);
 
-% Circulation and pressure jump at the vortex points
-fig_loads = figure('Name', 'DVM distributions');
+% Circulación y salto de presión en los torbellinos
+fig_loads = figure('Name', 'Distribuciones DVM');
 tiledlayout(2,1)
 nexttile
 plot(geo.xvort(1,:), geo.G, '.-')
@@ -47,3 +41,6 @@ plot(geo.xvort(1,:), geo.dCp, '.-')
 grid on
 xlabel('x/c'); ylabel('\Delta C_p')
 exportgraphics(fig_loads, fullfile('resultados', 'main_distribuciones.png'), 'Resolution', 200);
+
+fprintf('Entradas DVM: NACA %d, alfa = %gº, N = %d, x_h/c = %g, eta_f = %gº, x_t/c = %g, eta_t = %gº\n', ...
+        designacio, alfa_deg, N, xh_c, eta_f_deg, xt_c, eta_t_deg);

@@ -25,17 +25,15 @@ xcm = 0.05*P;          % posición de la máxima curvatura
 k21 = 0;
 
 if Q == 0
-    % Serie estándar: m se obtiene iterando xcm = m*(1 - sqrt(m/3))
-    m_old = 0.1;
-    diff_m = 1;
-    while diff_m > 1e-12
-        m = xcm + m_old * sqrt(m_old / 3);
-        diff_m = abs(m - m_old);
-        m_old = m;
+    % Abbott & von Doenhoff / NASA TM-4741: constantes tabuladas para Cl de diseño 0.3 (L = 2).
+    switch P
+        case 1, m = 0.0580; k1 = 361.4;
+        case 2, m = 0.1260; k1 = 51.64;
+        case 3, m = 0.2025; k1 = 15.957;
+        case 4, m = 0.2900; k1 = 6.643;
+        case 5, m = 0.3910; k1 = 3.230;
     end
-    qm = (3*m - 7*m^2 + 8*m^3 - 4*m^4)/sqrt(m - m^2) ...
-         - 1.5*(1 - 2*m)*((pi/2) - asin(1 - 2*m));
-    k1 = (6 * (0.15 * L)) / qm;      % da exactamente el Cl de diseño
+    k1 = k1 * L/2;
 
     lm.z    = @(x) (x <  m) .* (k1/6) .* (x.^3 - 3*m*x.^2 + m^2*(3-m)*x) ...
                  + (x >= m) .* (k1*m^3/6) .* (1 - x);
@@ -44,15 +42,14 @@ if Q == 0
 
 else
     % Serie reflex: valores tabulados (para Cl de diseño 0.3, L = 2)
-    % Tabla de líneas medias de NASA TM-4741.
+    % Abbott & von Doenhoff / NASA TM-4741 (líneas reflex).
     switch P
-        case 2, m = 0.1300; k1 = 51.990;
-        case 3, m = 0.2170; k1 = 15.793;
-        case 4, m = 0.3180; k1 = 6.520;
-        case 5, m = 0.4410; k1 = 3.191;
+        case 2, m = 0.1300; k1 = 51.990; k21 = 0.000764;
+        case 3, m = 0.2170; k1 = 15.793; k21 = 0.00677;
+        case 4, m = 0.3180; k1 = 6.520; k21 = 0.0303;
+        case 5, m = 0.4410; k1 = 3.191; k21 = 0.1355;
     end
     k1  = k1 * L/2;    % k1 es proporcional al Cl de diseño
-    k21 = (3*(m - xcm)^2 - m^3) / (1 - m)^3;
 
     lm.z    = @(x) (x <  m) .* (k1/6) .* ((x-m).^3 - k21*(1-m)^3*x - m^3*x + m^3) ...
                  + (x >= m) .* (k1/6) .* (k21*(x-m).^3 - k21*(1-m)^3*x - m^3*x + m^3);
